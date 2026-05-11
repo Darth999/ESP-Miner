@@ -403,10 +403,16 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
             free(new_work);
             goto done;
         }
-        new_work->merkle_branches = malloc(HASH_SIZE * new_work->n_merkle_branches);
-        for (size_t i = 0; i < new_work->n_merkle_branches; i++) {
-            hex2bin(cJSON_GetArrayItem(merkle_branch, i)->valuestring, new_work->merkle_branches + HASH_SIZE * i, HASH_SIZE);
+    
+         // Fix: handle empty merkle branches (e.g. legacy coins like DEM)
+         if (new_work->n_merkle_branches > 0) {
+         new_work->merkle_branches = malloc(HASH_SIZE * new_work->n_merkle_branches);
+         for (size_t i = 0; i < new_work->n_merkle_branches; i++) {
+         hex2bin(cJSON_GetArrayItem(merkle_branch, i)->valuestring, new_work->merkle_branches + HASH_SIZE * i, HASH_SIZE);
         }
+         } else {
+           new_work->merkle_branches = NULL;
+    }
 
         new_work->version = strtoul(cJSON_GetArrayItem(params, 5)->valuestring, NULL, 16);
         new_work->target = strtoul(cJSON_GetArrayItem(params, 6)->valuestring, NULL, 16);
